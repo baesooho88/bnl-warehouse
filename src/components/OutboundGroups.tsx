@@ -63,15 +63,16 @@ export function OutboundGroups({ items, onOpen, inspected }: { items: Outbound[]
                   {g.vehicles
                     ? vehicleChips(g.vehicles).map((c, i) => <span key={i} className={`og-veh ${c.tone}`}>{c.icon} {c.label}</span>)
                     : <span className="og-veh none">배차 전 출발</span>}
-                  {inspect(g.items)}
-                  {g.note && <span className="og-note">{g.note}</span>}
                 </span>
+                {/* 비고는 잘리지 않게 줄을 따로, 검사필요는 시간 줄 앞에 */}
+                {g.note && <span className="og-note">{g.note}</span>}
                 <span className="og-disp2">
+                  {inspect(g.items)}
                   {times(g.items) && <b className="og-time">{times(g.items)} · </b>}
                   {[...new Set(g.items.map((x) => x.destination ?? '도착지 없음'))].join(' · ')} · {g.items.length}건 · {tons(g.weightKg)}
                 </span>
               </span>
-            ), g.items))}
+            ), g.items, new Set(g.items.map((x) => x.destination)).size > 1))}
           </div>
         ))}
       </div>

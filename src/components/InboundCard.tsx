@@ -1,5 +1,5 @@
 import type { Inbound } from '../domain/types'
-import { statusKey, type ContainerStatus } from '../inbound/containerStatus'
+import { CONTAINER_STATUSES, statusKey, type ContainerStatus } from '../inbound/containerStatus'
 import { isUrgent } from '../lib/urgent'
 import { kg, tons } from './format'
 
@@ -9,8 +9,44 @@ const CNTR_CLASS = { 입고예정: 'plan', 입고됨: 'in', 반입됨: 'done' } 
 export const containerTypes = (cs: Inbound['containers']) =>
   [...new Set(cs.flatMap((c) => (c.type ? [c.type.replace(/\s*[xX×]\s*/, '×')] : [])))].join(' · ')
 
+const MAX_SHOWN = 4 // 컨테이너가 많은 B/L(14개 등)이 화면을 다 차지하지 않게
+
+/** 앞의 4개만, 나머지는 '외 N개'. 하나만 남으면 그냥 다 보이고, 알림으로 연 컨테이너가 뒤에 있으면 다 보인다. */
+export function shownContainers(nos: string[], flash: string | null | undefined) {
+  if (nos.length <= MAX_SHOWN + 1 || (flash && nos.indexOf(flash) >= MAX_SHOWN)) return { shown: nos, more: 0 }
+  return { shown: nos.slice(0, MAX_SHOWN), more: nos.length - MAX_SHOWN }
+}
+
+/** 상태별 개수(진행 순서, 0개 제외) — 색만으로는 뜻을 모르니 글자로도 */
+export const statusCounts = (sts: ContainerStatus[]) =>
+  CONTAINER_STATUSES.map((st) => [st, sts.filter((x) => x === st).length] as const).filter(([, n]) => n > 0)
+
+const SHORT = { 입고예정: '예정', 입고됨: '입고', 반입됨: '반입' } as const
+
+function CntrSummary({ sts }: { sts: ContainerStatus[] }) {
+  return (
+    <div className="cntr-sum">
+      {statusCounts(sts).map(([st, n]) => <span key={st} className={`s-${CNTR_CLASS[st]}`}>{SHORT[st]} {n}</span>)}
+    </div>
+  )
+}
+
+function CntrList({ list, flash }: { list: { no: string; st: ContainerStatus }[]; flash?: string | null }) {
+  const { shown, more } = shownContainers(list.map((c) => c.no), flash)
+  return (
+    <div className="cntr-list">
+      {list.slice(0, shown.length).map(({ no, st }, i) => (
+        <span key={`${no}${i}`} className={`cntr s-${CNTR_CLASS[st]}${no === flash ? ' flash' : ''}`} title={st} aria-label={`${no} ${st}`}>{no}</span>
+      ))}
+      {more > 0 && <span className="cntr more">외 {more}개</span>}
+    </div>
+  )
+}
+
 export function InboundCard({ item, onOpen, statuses, flash }: { item: Inbound; onOpen: (x: Inbound) => void; statuses?: Map<string, ContainerStatus>; flash?: string | null }) {
   const urgent = isUrgent(item.note)
+  // 상태는 칩 색(회색 입고예정 · 파랑 입고됨 · 초록 반입됨)과 아래 개수 줄로
+  const list = item.containers.map((c) => ({ no: c.no, st: statuses?.get(statusKey(item.bl, c.no)) ?? ('입고예정' as const) }))
   return (
     <button id={`in-${item.id}`} className={`card in${urgent ? ' urgent' : ''}`} onClick={() => onOpen(item)}>
       <div className="card-row">
@@ -23,14 +59,9 @@ export function InboundCard({ item, onOpen, statuses, flash }: { item: Inbound; 
           <div className="item">{item.item ?? '(품명 없음)'}</div>
           {/* 무슨 컨테이너가 몇 개 오는지 */}
           <div className="meta">{[item.hull && `호선 ${item.hull}`, containerTypes(item.containers)].filter(Boolean).join(' · ')}</div>
+          {list.length > 0 && <CntrSummary sts={list.map((c) => c.st)} />}
         </div>
-        {item.containers.length > 0 && (
-          // 상태는 글자 대신 색으로(회색 입고예정 · 파랑 입고됨 · 초록 반입됨), 글자는 화면낭독기용
-          <div className="cntr-list">{item.containers.map((c, i) => {
-            const st = statuses?.get(statusKey(item.bl, c.no)) ?? '입고예정'
-            return <span key={`${c.no}${i}`} className={`cntr s-${CNTR_CLASS[st]}${c.no === flash ? ' flash' : ''}`} title={st} aria-label={`${c.no} ${st}`}>{c.no}</span>
-          })}</div>
-        )}
+        {list.length > 0 && <CntrList list={list} flash={flash} />}
       </div>
       {item.note && <div className="note-box"><b>비고</b> {item.note}</div>}
     </button>
@@ -51,6 +82,7 @@ export function InboundGroupCard({ items, open, onToggle, onOpen, statuses, flas
   const hulls = [...new Set(items.flatMap((x) => (x.hull ? [x.hull] : [])))]
   const order = ['입고예정', '입고됨', '반입됨'] as const
   const status = (no: string) => order[Math.min(...bls.map((bl) => order.indexOf(statuses?.get(statusKey(bl, no)) ?? '입고예정')))]
+  const list = [...new Set(first.containers.map((c) => c.no))].map((no) => ({ no, st: status(no) }))
   return (
     <section id={`in-${first.id}`} className={`card in in-group${urgent ? ' urgent' : ''}`}>
       <button className="in-group-head" aria-expanded={open} onClick={onToggle}>
@@ -64,11 +96,9 @@ export function InboundGroupCard({ items, open, onToggle, onOpen, statuses, flas
             </div>
             <div className="item">{names[0]}{names.length > 1 && ` 외 ${names.length - 1}종`}</div>
             <div className="meta">{[hulls.length && `호선 ${hulls.join('·')}`, containerTypes(first.containers), tons(items.reduce((s, x) => s + (x.weightKg ?? 0), 0))].filter(Boolean).join(' · ')}</div>
+            <CntrSummary sts={list.map((c) => c.st)} />
           </div>
-          <div className="cntr-list">{[...new Set(first.containers.map((c) => c.no))].map((no) => {
-            const st = status(no)
-            return <span key={no} className={`cntr s-${CNTR_CLASS[st]}${no === flash ? ' flash' : ''}`} title={st} aria-label={`${no} ${st}`}>{no}</span>
-          })}</div>
+          <CntrList list={list} flash={flash} />
         </div>
       </button>
       {open && items.map((x) => (
