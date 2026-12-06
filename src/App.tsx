@@ -5,7 +5,7 @@ import { PushCard } from './components/PushCard'
 import { StatusBar } from './components/StatusBar'
 import { TabBar, type Tab } from './components/TabBar'
 import type { Inbound, Outbound } from './domain/types'
-import { addDays, todayIso } from './lib/dates'
+import { stepWorkday, todayIso } from './lib/dates'
 import { slideIn, swipeDir } from './lib/swipe'
 import { isPushSubscribed, pushOptedOut, pushSupported, setPushOptedOut, shouldRestorePush, subscribePush, unsubscribePush } from './push/push'
 import { local, remote, repo, sync } from './repo'
@@ -129,6 +129,9 @@ export default function App() {
   const openOut = useCallback((item: Outbound) => setDetail({ kind: 'out', item }), [])
   const closeDetail = useCallback(() => setDetail(null), [])
   const changeDate = useCallback((d: string) => { fixedDate.current = false; setFocusCntr(null); setDate(d) }, [])
+  // 입출고는 토·일을 건너뛴다(그 주말에 자료가 있으면 보여 줌)
+  const stepDate = useCallback((d: string, dir: 1 | -1) =>
+    stepWorkday(d, dir, (x) => repo.getRange(x, x).then((r) => r.inbound.length + r.outbound.length > 0)), [])
   const dataChanged = useCallback(() => {
     setDataVersion((v) => v + 1)
     void jumpToLatest()
@@ -173,10 +176,11 @@ export default function App() {
     const dir = swipeDir({ dx: t.clientX - touch.current.x, dy: t.clientY - touch.current.y, startX: touch.current.x, width: window.innerWidth })
     touch.current = null
     if (!dir) return
-    if (current === '입출고') changeDate(addDays(date, dir))
-    else if (swipeTo.current) swipeTo.current(dir)
-    else return
-    slideIn(e.currentTarget, dir)
+    const el = e.currentTarget
+    if (current === '입출고') { void stepDate(date, dir).then((d) => { changeDate(d); slideIn(el, dir) }); return }
+    if (!swipeTo.current) return
+    swipeTo.current(dir)
+    slideIn(el, dir)
   }
 
   return (
@@ -187,7 +191,7 @@ export default function App() {
       <div key={current} className={`tab-page ${slide}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {current === '입출고' && permission === 'default' && pushOn === false && VAPID_KEY && <PushCard onEnable={() => void enablePush()} />}
       {current === '입출고' && (
-        <ListScreen date={date} onDateChange={changeDate} onOpenIn={openIn} onOpenOut={openOut}
+        <ListScreen date={date} onDateChange={changeDate} stepDate={stepDate} onOpenIn={openIn} onOpenOut={openOut}
           onGoUpload={() => goTab(role === 'admin' ? '올리기' : '입출고')} canUpload={role === 'admin'} dataVersion={dataVersion}
           focusCntr={focusCntr} onFocused={focused} />
       )}

@@ -15,6 +15,7 @@ type Filter = '전체' | '입고' | '출고'
 export function ListScreen(props: {
   date: string
   onDateChange: (d: string) => void
+  stepDate?: (d: string, dir: 1 | -1) => Promise<string>
   onOpenIn: (x: Inbound, bls?: string[]) => void
   onOpenOut: (x: Outbound) => void
   onGoUpload: () => void
@@ -64,7 +65,7 @@ export function ListScreen(props: {
 
   return (
     <>
-      <DateNav date={date} onChange={props.onDateChange} />
+      <DateNav date={date} onChange={props.onDateChange} step={props.stepDate} />
       {empty ? (
         <div className="empty">
           <p>이 날짜에는 데이터가 없어요</p>
