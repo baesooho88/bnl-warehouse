@@ -30,6 +30,11 @@ export function monthGrid(ym: string): (string | null)[][] {
   return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7))
 }
 
+/** 달력은 월~금만(토·일 칸은 쓰지 않음): 주마다 월~금 다섯 칸, 평일이 하나도 없는 주는 뺀다 */
+export function weekdayGrid(ym: string): (string | null)[][] {
+  return monthGrid(ym).map((w) => w.slice(1, 6)).filter((w) => w.some(Boolean))
+}
+
 /** 앞뒤 공백만 제거(중간 공백 유지). 비었거나 max(휴가 이름 20, 일정 내용 30)자 넘으면 null. */
 export function normalizeName(raw: string, max = 20): string | null {
   const n = raw.trim()

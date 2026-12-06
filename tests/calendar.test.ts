@@ -54,3 +54,13 @@ test('dayEntries: 일정 먼저(시간 없는 것 → 시간순), 그다음 휴�
   const e = (id: number, type: string, time: string | null = null) => ({ id, date: '2026-11-10', name: `n${id}`, type, time })
   expect(dayEntries([e(1, '연차'), e(2, '일정', '14:00'), e(3, '기타'), e(4, '일정', '09:30'), e(5, '일정')] as never).map((x) => x.id)).toEqual([5, 4, 2, 1, 3])
 })
+
+import { weekdayGrid } from '../src/vacation/calendar'
+test('weekdayGrid: 월~금 다섯 칸만, 평일이 하나도 없는 주는 뺀다', () => {
+  const g = weekdayGrid('2026-08') // 8.1(토)·8.2(일)로 시작 → 첫 주는 평일이 없어 빠진다
+  expect(g.every((w) => w.length === 5)).toBe(true)
+  expect(g[0]).toEqual(['2026-08-03', '2026-08-04', '2026-08-05', '2026-08-06', '2026-08-07'])
+  expect(g.flat().filter(Boolean).at(-1)).toBe('2026-08-31') // 31일(월)
+  expect(g.flat().some((d) => d === '2026-08-08')).toBe(false) // 토요일 없음
+  expect(weekdayGrid('2026-12')[0]).toEqual([null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'])
+})

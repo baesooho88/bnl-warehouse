@@ -11,8 +11,8 @@
   --signal: #FFC20E;
   --signal-soft: #FFF3C4;
   --signal-text: #6B4E00;
-  --in: #1E4E8C;
-  --in-soft: #E4EBF4;
+  --in: #1B3A64; /* 남색 계열(예전 파랑 대신) */
+  --in-soft: #E6EBF2;
   --out: #A8480C;
   --out-soft: #FBEDE2;
   --urgent: #B42318;
@@ -33,8 +33,8 @@
     --navy-line: #22324A;
     --signal-soft: #3A2E05;
     --signal-text: #FFE08A;
-    --in: #8DB4F0;
-    --in-soft: #17284A;
+    --in: #A9BEDB;
+    --in-soft: #1A2A40;
     --out: #F0A060;
     --out-soft: #3A2614;
     --urgent: #FF8A80;
@@ -209,7 +209,7 @@ body:has(.detail) { overflow: hidden; }
 .cal-head { display: flex; align-items: center; justify-content: space-between; margin: 12px 0; }
 .cal-head strong { font-size: 18px; }
 .cal-head button { min-width: 48px; min-height: 48px; border: 0; background: none; color: var(--text); font-size: 18px; }
-.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cal { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
 .cal-w { text-align: center; font-size: 12px; color: var(--muted); padding: 4px 0; }
 .cal-cell {
   min-height: 114px; padding: 4px 2px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface);
@@ -301,8 +301,8 @@ body:has(.detail) { overflow: hidden; }
 .vac-list li.editing { background: var(--in-soft); border-radius: 8px; padding-left: 6px; }
 
 /* 통계 대시보드 */
-:root { --chart-in: #1f6feb; --chart-out: #d9730d; }
-@media (prefers-color-scheme: dark) { :root { --chart-in: #4f8ff7; --chart-out: #d07d2e; } }
+:root { --chart-in: #1B3A64; --chart-out: #C2650F; }
+@media (prefers-color-scheme: dark) { :root { --chart-in: #A9BEDB; --chart-out: #E08A3C; } }
 .dot.in, .bar.in, .hbar.in { background: var(--chart-in); }
 .dot.out, .bar.out, .hbar.out { background: var(--chart-out); }
 .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }

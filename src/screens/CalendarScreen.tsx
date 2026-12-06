@@ -3,10 +3,10 @@ import { VacationSheet } from '../components/VacationSheet'
 import { todayIso } from '../lib/dates'
 import { slideIn } from '../lib/swipe'
 import { supabase } from '../storage/cloud/supabase'
-import { cellSummary, dayEntries, monthGrid, monthOf, shiftMonth } from '../vacation/calendar'
+import { cellSummary, dayEntries, monthOf, shiftMonth, weekdayGrid } from '../vacation/calendar'
 import { fetchMonth, onVacationChange, recentNames, type Vacation } from '../vacation/vacations'
 
-const WEEK = ['일', '월', '화', '수', '목', '금', '토']
+const WEEK = ['월', '화', '수', '목', '금'] // 토·일은 쓰지 않아 뺐다
 // 칸이 좁아 이름만 쓰고 종류는 색으로 (연차·반차·기타)
 // 칸이 좁아 '10:00' → '10시', '09:30' → '9:30'
 const shortTime = (t: string) => (t.endsWith(':00') ? `${+t.slice(0, 2)}시` : `${+t.slice(0, 2)}:${t.slice(3)}`)
@@ -91,16 +91,15 @@ export function CalendarScreen({ canEdit, swipeRef }: { canEdit: boolean; swipeR
         </div>
       ) : (
         <div className="cal" aria-busy={state === 'loading'}>
-          {WEEK.map((w, i) => <div key={w} className={`cal-w${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}`}>{w}</div>)}
-          {monthGrid(ym).flat().map((d, i) => {
+          {WEEK.map((w) => <div key={w} className="cal-w">{w}</div>)}
+          {weekdayGrid(ym).flat().map((d, i) => {
             if (!d) return <div key={`x${i}`} className="cal-cell blank" />
             const list = byDate.get(d) ?? []
             const { shown, more } = cellSummary(dayEntries(list))
-            const dow = i % 7
             const holiday = holidays.get(d)
             return (
               <button key={d} className={`cal-cell${d === today ? ' today' : ''}`} onClick={() => setOpenDate(d)}>
-                <span className={`cal-d${dow === 0 || holiday ? ' sun' : dow === 6 ? ' sat' : ''}`}>{+d.slice(8)}</span>
+                <span className={`cal-d${holiday ? ' sun' : ''}`}>{+d.slice(8)}</span>
                 {holiday && <span className="cal-hol">{holiday}</span>}
                 {shown.map((v) => <span key={v.id} className={`cal-name ${typeClass(v.type)}`}>{v.type === '일정' && v.time ? `${shortTime(v.time)} ` : ''}{v.name}</span>)}
                 {more > 0 && <span className="cal-more">+{more}</span>}
