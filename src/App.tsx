@@ -156,7 +156,8 @@ export default function App() {
   if (!session || !role) return <LoginScreen />
 
   // 직원은 관리자가 숨긴 탭을 빼고 본다(화면만 숨김: 데이터 읽기 권한은 그대로)
-  const tabs: Tab[] = role === 'admin' ? ['입출고', 'RI', '통계', '달력', '검색', '올리기', '직원']
+  // '올리기'는 새 탭이 생겨도 항상 맨 끝(사용자 요청): 새 탭은 그 앞에 넣는다
+  const tabs: Tab[] = role === 'admin' ? ['입출고', 'RI', '통계', '달력', '검색', '직원', '올리기']
     : (['입출고', 'RI', '통계', '달력', '검색'] as const).filter((t) => !(me?.hidden_tabs as string[] | undefined)?.includes(t))
   const can = (p: 'container' | 'calendar') => role === 'admin' || !!me?.perms.includes(p)
   const current = tabs.includes(tab) ? tab : '입출고'
