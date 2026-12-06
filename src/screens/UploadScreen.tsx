@@ -9,7 +9,7 @@ import { supabase } from '../storage/cloud/supabase'
 import type { Coverage } from '../storage/repository'
 import type { Kind } from '../domain/types'
 
-const LABEL: Record<Kind, string> = { '입고-북항': '북항', '입고-신항': '신항', 출고: '출고' }
+const LABEL: Record<Kind, string> = { '입고-북항': '북항', '입고-신항': '신항', '입고-LCL': 'LCL', 출고: '출고' }
 
 export function UploadScreen({ onDataChanged, dataVersion }: { onDataChanged: () => void; dataVersion: number }) {
   const [busy, setBusy] = useState(false)
@@ -48,7 +48,7 @@ export function UploadScreen({ onDataChanged, dataVersion }: { onDataChanged: ()
   return (
     <>
       <h1 className="screen-title">엑셀 올리기</h1>
-      <p className="hint">북항·신항 보세운송현황, 한화오션 출하요청서, RI 준비자재, 재고 현황(파일 이름 예: 11.12.xlsx) 최신 파일을 한 번에 골라 주세요. 같은 날짜는 새 파일 내용으로 바뀌고, 직원 앱에 바로 반영돼요.</p>
+      <p className="hint">북항·신항·LCL 보세운송현황, 한화오션 출하요청서, RI 준비자재, 재고 현황(파일 이름 예: 11.12.xlsx) 최신 파일을 한 번에 골라 주세요. 같은 날짜는 새 파일 내용으로 바뀌고, 직원 앱에 바로 반영돼요.</p>
       <label className={`btn primary file-btn${busy ? ' disabled' : ''}`}>
         {busy ? '처리 중…' : '파일 선택'}
         <input type="file" multiple disabled={busy}

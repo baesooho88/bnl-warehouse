@@ -68,6 +68,12 @@ function seqList(s: string): number[] | null {
   return out
 }
 
+/** LCL 차량 칸: 줄·쉼표마다 'TRX1' → 'TR×1', 못 읽는 것('4대')은 그대로. 비면 null. */
+export function formatVehicles(s: string | null): string | null {
+  const parts = (s ?? '').split(/[\n,]+/).map((p) => p.trim()).filter(Boolean)
+  return parts.length ? parts.map((p) => vehicleText(p) ?? p).join(' · ') : null
+}
+
 /** '8TX1, 5TX1' → '8T×1 · 5T×1', 'TRTX1'·'TR X4' → 'TR×1'·'TR×4', '25 TON X1' → '25T×1' (차종 뒤 T는 있을 때도 없을 때도 있다) */
 function vehicleText(s: string): string | null {
   const out = s.split(',').map((p) => p.replace(/\s+/g, '').toUpperCase().replace(/TON/g, 'T').match(/^(?:(\d+(?:\.\d+)?)T|([A-Z]+?)T?)X(\d+)$/))

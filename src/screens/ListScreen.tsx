@@ -36,7 +36,8 @@ export function ListScreen(props: {
   }, [date, dataVersion])
 
   const inbound = data?.inbound ?? []
-  const groups = useMemo(() => groupInbound(data?.inbound ?? []), [data])
+  // LCL은 북항·신항 카드 아래로
+  const groups = useMemo(() => groupInbound(data?.inbound ?? []).sort((a, b) => Number(a[0].port === 'LCL') - Number(b[0].port === 'LCL')), [data])
 
   // 알림의 컨테이너가 이 날짜에 있으면: 그 카드로 내려가 컨테이너를 반짝인다(묶음이면 펼쳐 B/L까지). 없으면 데이터가 들어올 때 다시 본다.
   const [flash, setFlash] = useState<string | null>(null)
@@ -75,8 +76,8 @@ export function ListScreen(props: {
         <>
           <section className="summary" aria-label="요약">
             <div className="row">
-              <span>입고 북항 <b>{inbound.filter((x) => x.port === '북항').length}</b> · 신항 <b>{inbound.filter((x) => x.port === '신항').length}</b></span>
-              <span>│ 출고 <b>{outbound.length}</b> (당일착 <b>{outbound.filter((x) => x.sameDay).length}</b>)</span>
+              <span>입고 북항 <b>{inbound.filter((x) => x.port === '북항').length}</b> · 신항 <b>{inbound.filter((x) => x.port === '신항').length}</b>{inbound.some((x) => x.port === 'LCL') && <> · LCL <b>{inbound.filter((x) => x.port === 'LCL').length}</b></>}</span>
+              <span>출고 <b>{outbound.length}</b> (당일착 <b>{outbound.filter((x) => x.sameDay).length}</b>)</span>
             </div>
             <div className="sub">
               입고 {tons(inbound.reduce((s, x) => s + (x.weightKg ?? 0), 0))} / 컨테이너 {inbound.reduce((s, x) => s + x.containers.length, 0)}대

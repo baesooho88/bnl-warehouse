@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Inbound, Kind, Outbound } from '../../domain/types'
+import { portOfKind, type Inbound, type Kind, type Outbound } from '../../domain/types'
 import { fromInboundRow, fromOutboundRow, toInboundRow, toOutboundRow, type InboundRow, type OutboundRow } from './mapper'
 
 export interface UploadLog {
@@ -22,8 +22,6 @@ export interface Remote {
 }
 
 export const PAGE = 1000
-
-const portOf = (kind: Kind) => (kind === '입고-북항' ? '북항' : '신항')
 
 export function createSupabaseRemote(client: SupabaseClient): Remote {
   // PostgREST는 한 번에 최대 PAGE행만 주므로 빈 페이지가 나올 때까지 이어 받는다
@@ -61,7 +59,7 @@ export function createSupabaseRemote(client: SupabaseClient): Remote {
         return { inbound: [], outbound: rows.map(fromOutboundRow) }
       }
       const rows = await pages<InboundRow>((a, b) =>
-        client.from('inbound').select('*').eq('port', portOf(kind)).in('base_date', baseDates).order('id').range(a, b))
+        client.from('inbound').select('*').eq('port', portOfKind(kind)).in('base_date', baseDates).order('id').range(a, b))
       return { inbound: rows.map(fromInboundRow), outbound: [] }
     },
 

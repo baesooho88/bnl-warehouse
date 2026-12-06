@@ -1,4 +1,4 @@
-import type { Kind, Outbound, ParseResult } from '../domain/types'
+import { KINDS, type Outbound, type ParseResult } from '../domain/types'
 import { attachDispatch, parseWorkbook } from '../parsers/workbook'
 import type { Repository } from '../storage/repository'
 import { formatMD } from './dates'
@@ -7,7 +7,6 @@ export type ImportLine = { level: 'ok' | 'warn' | 'error'; text: string }
 /** 실제로 반영된 종류와 그 파일의 가장 최근 날짜(알림용) */
 export type Updated = { type: '입고' | '출고' | '배차'; date: string }
 
-const KINDS: Kind[] = ['입고-북항', '입고-신항', '출고']
 /**
  * 배차는 파일의 가장 최근 날짜에만 붙는다. 같이 들어온 전날 시트가 저장된 배차를 지우지 않도록,
  * 배차 없이 들어온 날은 저장돼 있던 배차를 순번으로 이어 붙인다.

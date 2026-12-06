@@ -1,5 +1,6 @@
 import type { Inbound } from '../domain/types'
 import { CONTAINER_STATUSES, statusKey, type ContainerStatus } from '../inbound/containerStatus'
+import { vehicleChips } from '../lib/outboundGroups'
 import { isUrgent } from '../lib/urgent'
 import { kg, tons } from './format'
 
@@ -43,7 +44,32 @@ function CntrList({ list, flash }: { list: { no: string; st: ContainerStatus }[]
   )
 }
 
+/** LCL: 컨테이너 번호 대신 구분(항공·역보세 등)과 차량. 구분이 'LCL'이면 배지는 'LCL'만. */
+function LclCard({ item, onOpen }: { item: Inbound; onOpen: (x: Inbound) => void }) {
+  const urgent = isUrgent(item.note)
+  return (
+    <button id={`in-${item.id}`} className={`card in lcl${urgent ? ' urgent' : ''}`} onClick={() => onOpen(item)}>
+      <div className="card-row">
+        <div className="card-main">
+          <div className="top">
+            {urgent && <span className="badge urgent">★ 긴급</span>}
+            <span className="badge lcl">{!item.cargo || item.cargo === 'LCL' ? 'LCL' : `LCL·${item.cargo}`}</span>
+            <b className="bl">{item.bl}</b>
+          </div>
+          <div className="item">{item.item ?? '(품명 없음)'}</div>
+          <div className="meta">{[item.hull && `호선 ${item.hull}`, item.qty !== null && `${item.qty}개`, item.weightKg !== null && kg(item.weightKg)].filter(Boolean).join(' · ')}</div>
+        </div>
+        {item.vehicles && (
+          <div className="cntr-list">{vehicleChips(item.vehicles).map((c, i) => <span key={i} className={`og-veh ${c.tone}`}>{c.icon} {c.label}</span>)}</div>
+        )}
+      </div>
+      {item.note && <div className="note-box"><b>비고</b> {item.note}</div>}
+    </button>
+  )
+}
+
 export function InboundCard({ item, onOpen, statuses, flash }: { item: Inbound; onOpen: (x: Inbound) => void; statuses?: Map<string, ContainerStatus>; flash?: string | null }) {
+  if (item.port === 'LCL') return <LclCard item={item} onOpen={onOpen} />
   const urgent = isUrgent(item.note)
   // 상태는 칩 색(회색 입고예정 · 파랑 입고됨 · 초록 반입됨)과 아래 개수 줄로
   const list = item.containers.map((c) => ({ no: c.no, st: statuses?.get(statusKey(item.bl, c.no)) ?? ('입고예정' as const) }))

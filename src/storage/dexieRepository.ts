@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Inbound, Kind, Outbound } from '../domain/types'
+import { portOfKind, type Inbound, type Kind, type Outbound } from '../domain/types'
 import type { Coverage, DayData, Repository } from './repository'
 
 type DB = Dexie & {
@@ -59,7 +59,7 @@ export function createDexieRepository(dbName = 'bnl-warehouse'): LocalRepository
           await db.outbound.where('baseDate').anyOf(baseDates).delete()
           await db.outbound.bulkAdd(outbound)
         } else {
-          const port = kind === '입고-북항' ? '북항' : '신항'
+          const port = portOfKind(kind)
           await db.inbound.where('[port+baseDate]').anyOf(baseDates.map((d) => [port, d])).delete()
           await db.inbound.bulkAdd(inbound)
         }
@@ -79,6 +79,7 @@ export function createDexieRepository(dbName = 'bnl-warehouse'): LocalRepository
       const result: Record<Kind, Coverage | null> = {
         '입고-북항': coverageOf(inbound.filter((x) => x.port === '북항').map((x) => x.baseDate)),
         '입고-신항': coverageOf(inbound.filter((x) => x.port === '신항').map((x) => x.baseDate)),
+        '입고-LCL': coverageOf(inbound.filter((x) => x.port === 'LCL').map((x) => x.baseDate)),
         출고: coverageOf(outbound.map((x) => x.baseDate)),
       }
       return result

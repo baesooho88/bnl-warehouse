@@ -1,31 +1,7 @@
 import type { Outbound } from '../domain/types'
 
-export interface OutboundGroup {
-  destination: string
-  items: Outbound[]
-  weightKg: number
-  sameDay: number
-}
-
-// 게이트 시간 없음은 맨 뒤로
-const gate = (x: Outbound) => x.gateTime?.trim() || '￿'
-const byUrgency = (a: Outbound, b: Outbound) => Number(b.sameDay) - Number(a.sameDay) || gate(a).localeCompare(gate(b))
-
-/** 도착지별로 묶는다. 그룹·그룹 안 모두 당일착 먼저, 그다음 이른 게이트 시간 순. */
-export function groupOutbound(items: Outbound[]): OutboundGroup[] {
-  const map = new Map<string, Outbound[]>()
-  for (const x of items) {
-    const key = x.destination?.trim() || '도착지 없음'
-    map.set(key, [...(map.get(key) ?? []), x])
-  }
-  return [...map]
-    .map(([destination, xs]) => {
-      const earliest = xs.map(gate).sort()[0]
-      return { destination, items: xs.sort(byUrgency), earliest, weightKg: xs.reduce((s, x) => s + (x.weightKg ?? 0), 0), sameDay: xs.filter((x) => x.sameDay).length }
-    })
-    .sort((a, b) => Number(b.sameDay > 0) - Number(a.sameDay > 0) || a.earliest.localeCompare(b.earliest))
-    .map(({ earliest: _, ...g }) => g)
-}
+/** 배차표 전 화면: 출고번호(순번) 순, 번호 없는 건은 뒤로(원래 순서 유지) */
+export const sortBySeq = (items: Outbound[]) => [...items].sort((a, b) => (a.seq ?? Infinity) - (b.seq ?? Infinity))
 
 export interface DispatchGroup { key: number; vehicles: string; note: string | null; items: Outbound[]; weightKg: number }
 export interface DispatchSection { arrive: string | null; invar: boolean; groups: DispatchGroup[] }
@@ -77,6 +53,7 @@ export function seqLabel(seqs: number[]): string {
  */
 export function vehicleChips(vehicles: string): { label: string; icon: string; tone: string }[] {
   return vehicles.split(' · ').filter(Boolean).map((label) => {
+    if (/대$/.test(label)) return { label, icon: '🚚', tone: 't1' } // LCL '4대': 차종 모름
     const ton = parseFloat(label)
     if (Number.isNaN(ton)) return { label, icon: '🚛', tone: 'ttr' }
     const icon = ton <= 1 ? '🛻' : ton <= 8 ? '🚚' : '🚛'

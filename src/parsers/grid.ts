@@ -26,6 +26,7 @@ export function sheetToGrid(ws: XLSX.WorkSheet): CellValue[][] {
 export function detectKind(grid: CellValue[][]): Kind | null {
   const title = String(grid[0]?.[0] ?? '')
   if (title.includes('일일보세운송현황')) {
+    if (title.includes('LCL')) return '입고-LCL' // 'LCL / 항공 / 역보세운송/내국화물'
     if (title.includes('북항')) return '입고-북항'
     if (title.includes('신항')) return '입고-신항'
     return null
@@ -36,7 +37,7 @@ export function detectKind(grid: CellValue[][]): Kind | null {
 
 export function findHeaderRow(grid: CellValue[][]): number {
   for (let r = 0; r < Math.min(10, grid.length); r++) {
-    if (grid[r].some((v) => ['B/LNO.', 'BLNO'].includes(normHeader(v)))) return r
+    if (grid[r].some((v) => ['B/LNO.', 'BLNO', 'B/LNO.및적출국'].includes(normHeader(v)))) return r
   }
   return -1
 }

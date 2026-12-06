@@ -82,9 +82,11 @@ function InboundBody({ x, bls, canEdit }: { x: Inbound; bls: string[]; canEdit: 
       <Fields rows={[
         ['기준일', d(x.baseDate)], ['입항일', d(x.arrivalDate)], ['선명', x.vessel], ['B/L', x.bl],
         ['수량', num(x.qty)], ['중량(kg)', num(x.weightKg)], ['용적(CBM)', num(x.cbm)], ['호선', x.hull], ['P.O', x.po],
-        ['부두 및 창고', x.terminal], ['도착지', x.destination], ['비고', <WithPhones text={x.note} />],
+        ['부두 및 창고', x.terminal], ['도착지', x.destination],
+        ...(x.port === 'LCL' ? [['구분', x.cargo ?? null], ['차량', x.vehicles ?? null]] as [string, string | null][] : []),
+        ['비고', <WithPhones text={x.note} />],
       ]} />
-      <h2>컨테이너 {x.containers.length}대</h2>
+      {x.port !== 'LCL' && <h2>컨테이너 {x.containers.length}대</h2>}
       {bls.length > 1 && <p className="hint">같은 컨테이너에 B/L {bls.length}건이 실려 있어요{canEdit && ' — 상태를 바꾸면 모두 함께 바뀌어요'}</p>}
       {x.containers.length > 0 && (
         <ContainerTable x={x} bls={bls} canEdit={canEdit} />

@@ -1,4 +1,5 @@
 import type { CellValue, Inbound, Port } from '../domain/types'
+import { formatVehicles } from './dispatch'
 import { findHeaderRow } from './grid'
 import { rowReader } from './rowReader'
 
@@ -10,7 +11,7 @@ export function parseInboundSheet(grid: CellValue[][], port: Port, baseDate: str
 
   for (const row of grid.slice(h + 1)) {
     const r = read(row)
-    const bl = r.text(['B/LNO.'])
+    const bl = r.text(['B/LNO.', 'B/LNO.및적출국'])
     const item = r.text(['품명'])
     const contNo = r.text(["CONT'RNO."])
     const container = contNo ? { no: contNo, type: r.text(['구분']) } : null
@@ -43,6 +44,7 @@ export function parseInboundSheet(grid: CellValue[][], port: Port, baseDate: str
       containers: container ? [container] : [],
       destination: r.text(['도착지']),
       note,
+      ...(port === 'LCL' && { cargo: r.text(['구분']), vehicles: formatVehicles(r.text(['차량'])) }),
       raw: r.raw,
     })
   }

@@ -1,3 +1,4 @@
+import { PORTS } from '../domain/types'
 import { useEffect, useMemo, useState } from 'react'
 import { BarChart, type Metric } from '../components/BarChart'
 import { cbmText, tons } from '../components/format'
@@ -24,7 +25,8 @@ export function StatsScreen({ dataVersion }: { dataVersion: number }) {
     return () => { alive = false }
   }, [range, dataVersion])
 
-  const inb = stats && { count: stats.inbound.북항.count + stats.inbound.신항.count, weightKg: stats.inbound.북항.weightKg + stats.inbound.신항.weightKg, cbm: stats.inbound.북항.cbm + stats.inbound.신항.cbm }
+  const ports = stats ? PORTS.map((p) => stats.inbound[p]) : []
+  const inb = stats && { count: ports.reduce((s, x) => s + x.count, 0), weightKg: ports.reduce((s, x) => s + x.weightKg, 0), cbm: ports.reduce((s, x) => s + x.cbm, 0) }
 
   return (
     <>
@@ -45,7 +47,7 @@ export function StatsScreen({ dataVersion }: { dataVersion: number }) {
       {stats && inb && (
         <>
           <div className="kpi-grid">
-            <Kpi title="입고" value={`${inb.count}건`} sub={`북항 ${stats.inbound.북항.count} · 신항 ${stats.inbound.신항.count}`} tone="in" />
+            <Kpi title="입고" value={`${inb.count}건`} sub={`북항 ${stats.inbound.북항.count} · 신항 ${stats.inbound.신항.count} · LCL ${stats.inbound.LCL.count}`} tone="in" />
             <Kpi title="출고" value={`${stats.outbound.count}건`} sub={`당일착 ${stats.outbound.sameDay}`} tone="out" />
             <Kpi title="중량" value={tons(inb.weightKg + stats.outbound.weightKg)} sub={`입 ${tons(inb.weightKg)} · 출 ${tons(stats.outbound.weightKg)}`} />
             <Kpi title="CBM" value={(inb.cbm + stats.outbound.cbm).toLocaleString('ko-KR', { maximumFractionDigits: 1 })} sub={`입 ${inb.cbm.toLocaleString('ko-KR', { maximumFractionDigits: 1 })} · 출 ${stats.outbound.cbm.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}`} />
@@ -60,9 +62,9 @@ export function StatsScreen({ dataVersion }: { dataVersion: number }) {
           <BarChart data={stats.daily} metric={metric} />
 
           <h2 className="section-title">입고 항구별</h2>
-          <HBars tone="in" rows={(['북항', '신항'] as const).map((p) => ({
+          <HBars tone="in" rows={(['북항', '신항', 'LCL'] as const).map((p) => ({
             name: p, value: stats.inbound[p].count,
-            text: `${stats.inbound[p].count}건 · ${tons(stats.inbound[p].weightKg)} · ${cbmText(stats.inbound[p].cbm)} · 컨 ${stats.inbound[p].containers}대`,
+            text: `${stats.inbound[p].count}건 · ${tons(stats.inbound[p].weightKg)} · ${cbmText(stats.inbound[p].cbm)} ${p === 'LCL' ? '' : ` · 컨 ${stats.inbound[p].containers}대`}`,
           }))} />
 
           <h2 className="section-title">출고 도착지 상위 5</h2>

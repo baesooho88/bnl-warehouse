@@ -1,11 +1,9 @@
-import type { Inbound, Kind, Outbound } from '../domain/types'
+import { KINDS, kindOfPort, type Inbound, type Kind, type Outbound } from '../domain/types'
 import type { Remote } from '../storage/cloud/remote'
 import type { LocalRepository } from '../storage/dexieRepository'
 
 export type SyncStatus = { state: 'idle' | 'syncing' | 'error'; lastSyncedAt: string | null; error?: string }
 
-const KINDS: Kind[] = ['입고-북항', '입고-신항', '출고']
-const kindOf = (x: Inbound): Kind => (x.port === '북항' ? '입고-북항' : '입고-신항')
 
 /**
  * 클라우드 → 휴대폰 동기화.
@@ -29,7 +27,7 @@ export function createSync(deps: { local: LocalRepository; remote: Remote; now?:
   async function replaceAll(inbound: Inbound[], outbound: Outbound[]) {
     await local.clearAll()
     for (const kind of KINDS) {
-      const inb = kind === '출고' ? [] : inbound.filter((x) => kindOf(x) === kind)
+      const inb = kind === '출고' ? [] : inbound.filter((x) => kindOfPort(x.port) === kind)
       const outb = kind === '출고' ? outbound : []
       const dates = [...new Set([...inb, ...outb].map((x) => x.baseDate))]
       if (dates.length) await local.replaceDays(kind, dates, inb, outb)

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Outbound } from '../domain/types'
 import { formatDay } from '../lib/dates'
-import { groupByDispatch, groupOutbound, seqLabel, vehicleChips } from '../lib/outboundGroups'
+import { groupByDispatch, seqLabel, sortBySeq, vehicleChips } from '../lib/outboundGroups'
 import { needsInspection } from '../lib/urgent'
 import { kg, tons } from './format'
 
@@ -79,16 +79,25 @@ export function OutboundGroups({ items, onOpen, inspected }: { items: Outbound[]
     )
   }
 
+  // 배차표가 오기 전: 출고 담당자가 번호를 보며 픽업하므로 접지 않고 출고번호 순으로 한 줄씩
   return (
-    <div className="og">
-      {groupOutbound(items).map((g) => group(g.destination, (
-        <>
-          <span className="og-dest">{g.destination}</span>
-          {inspect(g.items)}
-          <span className="og-sum">{times(g.items) && <b className="og-time">{times(g.items)} · </b>}{g.items.length}건 · {tons(g.weightKg)}</span>
-          {g.sameDay > 0 && <span className="badge urgent">당일착 {g.sameDay}</span>}
-        </>
-      ), g.items))}
+    <>
+    <h2 className="og-section">출고 · 출고번호 순<span className="og-section-sum">{items.length}건</span></h2>
+    <div className="og og-flat">
+      {sortBySeq(items).map((x) => (
+        <button key={x.id} className="og-row og-card" onClick={() => onOpen(x)}>
+          <span className="og-line1">
+            <b className="og-no">{x.seq ?? '-'}</b>
+            {x.sameDay && <span className="badge urgent">당일착</span>}
+            {needsInspection(x, inspected) && <span className="badge inspect">검사필요</span>}
+            {x.gateTime && <b className="og-time">{x.gateTime}</b>}
+            <span className="og-item">{x.destination ?? '도착지 없음'}</span>
+          </span>
+          <span className="og-line2">{x.bl ?? '-'} · {x.qtyText ?? '-'} · {kg(x.weightKg)}</span>
+          <span className="og-chev" aria-hidden>›</span>
+        </button>
+      ))}
     </div>
+    </>
   )
 }

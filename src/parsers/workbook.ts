@@ -1,5 +1,5 @@
 import * as XLSX from 'xlsx'
-import type { ParseResult, Port } from '../domain/types'
+import { portOfKind, type ParseResult } from '../domain/types'
 import { DISPATCH_HEAD, parseDispatch } from './dispatch'
 import { detectKind, findHeaderRow, sheetBaseDate, sheetToGrid } from './grid'
 import { parseInboundSheet } from './inbound'
@@ -26,6 +26,8 @@ export function parseWorkbook(data: ArrayBuffer | Uint8Array, fileName: string, 
       }
     }
     if (!kind) { skip('알 수 없는 양식'); continue }
+    // LCL 파일의 '예정분' 시트는 날짜가 정해지지 않은 건이라 반영하지 않는다(날짜 시트로 옮겨지면 그때 보임)
+    if (!baseDate && kind === '입고-LCL' && sheetName.includes('예정')) { result.sheets.push({ kind, sheetName, baseDate, status: 'skipped', count: 0 }); continue }
     if (!baseDate) { skip('시트 이름에서 날짜를 읽지 못함'); continue }
     if (findHeaderRow(grid) < 0) { skip('열 이름 줄을 못 찾음'); continue }
 
@@ -35,8 +37,7 @@ export function parseWorkbook(data: ArrayBuffer | Uint8Array, fileName: string, 
       result.outbound.push(...list)
       result.sheets.push({ kind, sheetName, baseDate, status: 'ok', count: list.length })
     } else {
-      const port: Port = kind === '입고-북항' ? '북항' : '신항'
-      const list = parseInboundSheet(grid, port, baseDate, now)
+      const list = parseInboundSheet(grid, portOfKind(kind), baseDate, now)
       result.inbound.push(...list)
       result.sheets.push({ kind, sheetName, baseDate, status: 'ok', count: list.length })
     }

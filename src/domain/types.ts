@@ -1,6 +1,11 @@
-export type Port = '북항' | '신항'
+export type Port = '북항' | '신항' | 'LCL'
 
-export type Kind = '입고-북항' | '입고-신항' | '출고'
+export type Kind = '입고-북항' | '입고-신항' | '입고-LCL' | '출고'
+
+export const KINDS: Kind[] = ['입고-북항', '입고-신항', '입고-LCL', '출고']
+export const PORTS: Port[] = ['북항', '신항', 'LCL']
+export const portOfKind = (kind: Kind): Port => (kind === '입고-북항' ? '북항' : kind === '입고-신항' ? '신항' : 'LCL')
+export const kindOfPort = (port: Port): Kind => `입고-${port}`
 
 /** cellDates를 쓰지 않으므로 엑셀 날짜 셀은 시리얼 숫자로 들어온다. */
 export type CellValue = string | number | boolean | null
@@ -27,6 +32,8 @@ export interface Inbound {
   containers: Container[]
   destination: string | null
   note: string | null // 비고
+  cargo?: string | null // LCL만: 구분(항공·LCL·역보세·TOT·내국). 컨테이너 대신 화물차로 들어오기도 한다
+  vehicles?: string | null // LCL만: 차량('5T×1 · 25T×1', '4대')
   raw: Record<string, string> // 숫자/날짜 변환 실패 시 원문
 }
 

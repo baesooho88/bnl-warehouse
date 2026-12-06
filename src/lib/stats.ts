@@ -39,7 +39,7 @@ export function computeStats(data: { inbound: Inbound[]; outbound: Outbound[] },
     return { ...totals(list), containers: list.reduce((s, x) => s + x.containers.length, 0) }
   }
   return {
-    inbound: { 북항: port('북항'), 신항: port('신항') },
+    inbound: { 북항: port('북항'), 신항: port('신항'), LCL: port('LCL') },
     outbound: { ...totals(data.outbound), sameDay: data.outbound.filter((x) => x.sameDay).length },
     daily: daysBetween(from, to).map((date) => ({
       date,
