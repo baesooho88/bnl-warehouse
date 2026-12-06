@@ -162,6 +162,7 @@ export default function App() {
   const current = tabs.includes(tab) ? tab : '입출고'
   const goTab = (t: Tab) => {
     if (t === current) return
+    if (detail) history.back() // PC에서는 상세 패널이 열린 채 메뉴를 누를 수 있다: 닫고 넘어간다(뒤로가기 기록도 정리)
     setSlide(tabs.indexOf(t) > tabs.indexOf(current) ? 'from-right' : 'from-left')
     setTabState(t)
   }
@@ -184,7 +185,7 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className="app" data-tab={current}>
       <StatusBar status={status} onRetry={() => void sync.syncOnce()} pushOn={pushSupported() ? pushOn : null}
         onTogglePush={() => void togglePush()} onLogout={() => void logout(supabase, cleanup)}
         roleLabel={role === 'admin' ? '관리자로 로그인됨' : me ? `${me.name}(${me.login_id})으로 로그인됨` : '직원으로 로그인됨'} />

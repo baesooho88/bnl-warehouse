@@ -89,10 +89,22 @@ export function ListScreen(props: {
               <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}</button>
             ))}
           </div>
-          {filter !== '출고' && groups.map((g) => (g.length === 1
-            ? <InboundCard key={g[0].id} item={g[0]} onOpen={onOpenIn} statuses={statuses} flash={flash} />
-            : <InboundGroupCard key={g[0].id} items={g} open={open.has(g[0].id)} onToggle={() => toggle(g[0].id)} onOpen={onOpenIn} statuses={statuses} flash={flash} />))}
-          {filter !== '입고' && <OutboundGroups key={props.date} items={outbound} onOpen={props.onOpenOut} inspected={done} />}
+          {/* 넓은 화면(PC)에서는 입고 | 출고 두 칸, 휴대폰에서는 위아래 */}
+          <div className="io-cols">
+            {filter !== '출고' && inbound.length > 0 && (
+              <div className="io-col">
+                <h2 className="og-section io-head">입고<span className="og-section-sum">{inbound.length}건</span></h2>
+                {groups.map((g) => (g.length === 1
+                  ? <InboundCard key={g[0].id} item={g[0]} onOpen={onOpenIn} statuses={statuses} flash={flash} />
+                  : <InboundGroupCard key={g[0].id} items={g} open={open.has(g[0].id)} onToggle={() => toggle(g[0].id)} onOpen={onOpenIn} statuses={statuses} flash={flash} />))}
+              </div>
+            )}
+            {filter !== '입고' && outbound.length > 0 && (
+              <div className="io-col">
+                <OutboundGroups key={props.date} items={outbound} onOpen={props.onOpenOut} inspected={done} />
+              </div>
+            )}
+          </div>
         </>
       )}
     </>

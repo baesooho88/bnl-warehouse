@@ -94,6 +94,7 @@ export function RiScreen({ swipeRef }: { swipeRef: { current: ((dir: 1 | -1) => 
       ) : <p className="empty">이 날짜에는 RI 작업이 없어요</p>}
       {message && <p className="sheet-msg" role="alert">{message}</p>}
 
+      <div className="ri-grid">
       {cards.map((rows) => card(`ri${rows[0].idx}`, rows[0].bl, rows.map((x) => (
         <div key={x.idx}>
           <div className="item">{x.item ?? '(품명 없음)'}</div>
@@ -101,7 +102,7 @@ export function RiScreen({ swipeRef }: { swipeRef: { current: ((dir: 1 | -1) => 
           {(x.presWork || x.presReport) && <div className="meta">PRESERVATION {[x.presWork && `작업필요 ${x.presWork}`, x.presReport && `REPORT ${x.presReport}`].filter(Boolean).join(' · ')}</div>}
         </div>
       )), [...new Set(rows.flatMap((x) => riWms(x.wms)))], rows.map((x) => x.note).filter(Boolean).join(' / ') || null))}
-
+      </div>
     </>
   )
 }

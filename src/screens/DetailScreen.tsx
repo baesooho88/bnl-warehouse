@@ -54,6 +54,16 @@ export function DetailScreen({ detail, onBack, canEdit = false }: { detail: Deta
     closing.current = true
     history.back()
   }
+  // PC에서는 Esc로도 닫는다
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || closing.current) return
+      closing.current = true
+      history.back()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const raw = detail.item.raw
 
   return (

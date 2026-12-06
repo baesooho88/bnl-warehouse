@@ -382,3 +382,42 @@ button.og-section { width: 100%; border: 0; background: none; padding: 6px 0; te
 .og-flat .og-card { padding-left: 12px; }
 .og-flat .og-card:first-child { border-top: 0; }
 .og-no { min-width: 28px; font-size: 17px; font-variant-numeric: tabular-nums; }
+
+/* ── 넓은 화면(PC 브라우저) ── 휴대폰 화면은 그대로 두고, 1024px 이상에서만 배치를 바꾼다 */
+.tabbar-brand, .io-head { display: none; }
+@media (min-width: 1024px) {
+  :root { --side-w: 216px; }
+  /* 아래 탭 → 왼쪽 메뉴 */
+  .tabbar {
+    top: 0; right: auto; width: var(--side-w); height: auto; flex-direction: column; align-items: stretch; gap: 2px;
+    padding: 20px 12px; border-top: 0; border-right: 1px solid var(--line);
+  }
+  .tabbar-brand { display: block; font-weight: 800; font-size: 17px; padding: 4px 12px 20px; }
+  .tabbar button { flex: 0 0 auto; text-align: left; padding: 0 14px; border-radius: 10px; font-size: 16px; }
+  .tabbar button:hover { background: var(--bg); }
+  .tabbar button[aria-current='page'] { background: var(--in-soft); }
+  .app { max-width: 1280px; margin: 0 0 0 var(--side-w); padding: 0 32px 40px; }
+  .app[data-tab='검색'] .tab-page, .app[data-tab='올리기'] .tab-page, .app[data-tab='직원'] .tab-page { max-width: 760px; }
+  .tab-page { min-height: 0; }
+
+  /* 입출고: 입고 | 출고 두 칸 */
+  .io-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  .io-head { display: flex; margin-top: 0; }
+  .io-col > .og-section:first-child, .io-col > .og > div:first-child > .og-section { margin-top: 0; }
+
+  /* RI 카드 두 줄씩, 통계 요약 네 칸 */
+  .ri-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start; }
+  .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+
+  /* 상세는 오른쪽 패널(목록이 그대로 보이게) */
+  .detail { left: auto; width: min(600px, 100%); border-left: 1px solid var(--line); box-shadow: -12px 0 32px rgb(0 0 0 / .12); }
+  body:has(.detail) { overflow: auto; }
+
+  /* 아래에서 올라오는 창 → 가운데 창 */
+  .sheet-backdrop { align-items: center; }
+  .sheet { max-width: 520px; border-radius: 16px; }
+
+  /* 달력: 칸이 넓으니 이름을 읽기 좋게 */
+  .cal-name, .cal-more, .cal-hol { font-size: 12px; }
+  .cal-d { font-size: 14px; }
+}
