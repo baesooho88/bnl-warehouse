@@ -75,13 +75,22 @@ export function ListScreen(props: {
         </div>
       ) : (
         <>
-          <section className="summary" aria-label="요약">
-            <div className="row">
-              <span>입고 북항 <b>{inbound.filter((x) => x.port === '북항').length}</b> · 신항 <b>{inbound.filter((x) => x.port === '신항').length}</b>{inbound.some((x) => x.port === 'LCL') && <> · LCL <b>{inbound.filter((x) => x.port === 'LCL').length}</b></>}</span>
-              <span>출고 <b>{outbound.length}</b> (당일착 <b>{outbound.filter((x) => x.sameDay).length}</b>)</span>
+          {/* 숫자 세 칸: 입고 · 출고 · 컨테이너 (당일착은 노란색) */}
+          <section className="summary sum-grid" aria-label="요약">
+            <div className="sum-cell">
+              <span className="sum-label">입고</span>
+              <b className="sum-num">{inbound.length}</b>
+              <span className="sum-sub">북항 {inbound.filter((x) => x.port === '북항').length} · 신항 {inbound.filter((x) => x.port === '신항').length}{inbound.some((x) => x.port === 'LCL') && ` · LCL ${inbound.filter((x) => x.port === 'LCL').length}`}</span>
             </div>
-            <div className="sub">
-              입고 {tons(inbound.reduce((s, x) => s + (x.weightKg ?? 0), 0))} / 컨테이너 {inbound.reduce((s, x) => s + x.containers.length, 0)}대
+            <div className="sum-cell">
+              <span className="sum-label">출고</span>
+              <b className="sum-num">{outbound.length}</b>
+              <span className="sum-sub signal">당일착 {outbound.filter((x) => x.sameDay).length}</span>
+            </div>
+            <div className="sum-cell">
+              <span className="sum-label">컨테이너</span>
+              <b className="sum-num">{inbound.reduce((s, x) => s + x.containers.length, 0)}</b>
+              <span className="sum-sub">입고 {tons(inbound.reduce((s, x) => s + (x.weightKg ?? 0), 0))}</span>
             </div>
           </section>
           <div className="filters" role="group" aria-label="구분">

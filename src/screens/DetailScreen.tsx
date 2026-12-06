@@ -7,7 +7,8 @@ import type { Inbound, Outbound } from '../domain/types'
 import { formatMD, todayIso } from '../lib/dates'
 import { splitPhones } from '../lib/phone'
 import { terminalLink } from '../lib/terminals'
-import { needsInspection } from '../lib/urgent'
+import { vehicleChips } from '../lib/outboundGroups'
+import { isUrgent, needsInspection } from '../lib/urgent'
 import { useInspections } from '../inspection/useInspections'
 
 // bls: 같은 컨테이너에 실린 B/L들(혼재). 상태를 바꾸면 모두 함께 바뀐다.
@@ -85,14 +86,42 @@ export function DetailScreen({ detail, onBack, canEdit = false }: { detail: Deta
   )
 }
 
+const md = (iso: string | null) => (iso ? formatMD(iso) : '-')
+
+/** 상세 맨 위 남색 칸: 꼭 봐야 할 것(번호·품명·표시)만 크게. 나머지는 아래 목록에. */
+function Hero({ no, label, title, tags, cells }: { no?: React.ReactNode; label: React.ReactNode; title: string; tags: React.ReactNode; cells: [string, React.ReactNode, boolean?][] }) {
+  return (
+    <>
+      <section className="hero">
+        <div className="hero-top">
+          {no !== undefined && <b className="hero-no">{no}</b>}
+          <div className="hero-head">
+            <span className="hero-label">{label}</span>
+            <h1 className="hero-title">{title}</h1>
+          </div>
+        </div>
+        <div className="hero-tags">{tags}</div>
+      </section>
+      <section className="hero-grid">
+        {cells.map(([k, v, wide]) => <div key={k} className={wide ? 'wide' : undefined}><span>{k}</span><b>{v}</b></div>)}
+      </section>
+    </>
+  )
+}
+
 function InboundBody({ x, bls, canEdit }: { x: Inbound; bls: string[]; canEdit: boolean }) {
   return (
     <>
-      <h2>{x.item ?? '(품명 없음)'}</h2>
+      <Hero label={<span className="mono">{x.bl}</span>} title={x.item ?? '(품명 없음)'}
+        tags={<>
+          {isUrgent(x.note) && <span className="badge urgent">긴급</span>}
+          {x.port === 'LCL' ? <span className="badge lcl">{!x.cargo || x.cargo === 'LCL' ? 'LCL' : `LCL·${x.cargo}`}</span> : <span className="badge in">{x.port}</span>}
+          {x.vehicles && vehicleChips(x.vehicles).map((c, i) => <span key={i} className="tag">{c.label}</span>)}
+        </>}
+        cells={[['기준일', <span className="mono">{md(x.baseDate)}</span>], ['입항일', <span className="mono">{md(x.arrivalDate)}</span>], ['부두 및 창고', x.terminal ?? '-', true]]} />
       <Fields rows={[
-        ['기준일', d(x.baseDate)], ['입항일', d(x.arrivalDate)], ['선명', x.vessel], ['B/L', x.bl],
-        ['수량', num(x.qty)], ['중량(kg)', num(x.weightKg)], ['용적(CBM)', num(x.cbm)], ['호선', x.hull], ['P.O', x.po],
-        ['부두 및 창고', x.terminal], ['도착지', x.destination],
+        ['선명', x.vessel], ['수량', num(x.qty)], ['중량(kg)', num(x.weightKg)], ['용적(CBM)', num(x.cbm)], ['호선', x.hull], ['P.O', x.po],
+        ['도착지', x.destination],
         ...(x.port === 'LCL' ? [['구분', x.cargo ?? null], ['차량', x.vehicles ?? null]] as [string, string | null][] : []),
         ['비고', <WithPhones text={x.note} />],
       ]} />
@@ -110,11 +139,22 @@ function OutboundBody({ x }: { x: Outbound }) {
   const riDone = x.bl ? done.get(x.bl) : undefined
   return (
     <>
-      <h2>{x.item ?? '(품명 없음)'}{x.sameDay && ' · 당일착'}</h2>
+      <Hero no={x.seq ?? undefined} label={x.seq !== null ? '출고번호' : '출고'} title={x.item ?? '(품명 없음)'}
+        tags={<>
+          {needsInspection(x) && !riDone && <span className="badge inspect">검사필요</span>}
+          {x.sameDay && <span className="badge urgent">당일착</span>}
+          {x.dispatch?.vehicles && vehicleChips(x.dispatch.vehicles).map((c, i) => <span key={i} className="tag">{c.label}</span>)}
+          {x.dispatch?.invar && <span className="tag">INVAR</span>}
+        </>}
+        cells={[
+          ['상차', <span className="mono">{md(x.baseDate)}{x.gateTime && ` ${x.gateTime}`}</span>],
+          ['도착', <span className="mono">{md(x.arriveDate ?? x.dispatch?.arrive ?? null)}</span>],
+          ['도착지', x.destination ?? '-', true],
+        ]} />
       <Fields rows={[
-        ['상차일', d(x.baseDate)], ['도착 요청일', d(x.arriveDate)], ['입문시간', x.gateTime], ['도착지', x.destination],
-        ['순번', num(x.seq)], ['센터', x.center], ['BNL 입하일자', d(x.bnlInDate)], ['B/L', x.bl], ['호선', x.hull], ['PO', x.po],
+        ['B/L', x.bl && <span className="mono">{x.bl}</span>], ['호선', x.hull], ['PO', x.po],
         ['요청수량', x.qtyText], ['중량(kg)', num(x.weightKg)], ['용적(CBM)', num(x.cbm)], ['BOX NO', x.boxNo],
+        ['센터', x.center], ['BNL 입하일자', d(x.bnlInDate)],
         ['MEMO', <WithPhones text={x.memo} />], ['입고 검수 일자', needsInspection(x) && riDone ? <span className="badge ok">RI 검사 완료 {formatMD(todayIso(new Date(riDone)))}</span> : needsInspection(x) ? <span className="badge inspect">검사필요</span> : d(x.inspectedDate)], ['신청자', x.requester], ['Location', x.location],
       ]} />
     </>

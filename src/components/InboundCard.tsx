@@ -24,11 +24,20 @@ export const statusCounts = (sts: ContainerStatus[]) =>
 
 const SHORT = { 입고예정: '예정', 입고됨: '입고', 반입됨: '반입' } as const
 
+/** 진행 순서 거꾸로(반입 → 입고 → 예정): 다 된 것부터 읽히게. 막대는 컨테이너가 여러 개일 때만. */
 function CntrSummary({ sts }: { sts: ContainerStatus[] }) {
+  const counts = statusCounts(sts).reverse()
   return (
-    <div className="cntr-sum">
-      {statusCounts(sts).map(([st, n]) => <span key={st} className={`s-${CNTR_CLASS[st]}`}>{SHORT[st]} {n}</span>)}
-    </div>
+    <>
+      <div className="cntr-sum">
+        {counts.map(([st, n]) => <span key={st} className={`s-${CNTR_CLASS[st]}`}>{SHORT[st]} {n}</span>)}
+      </div>
+      {sts.length > 1 && (
+        <div className="cntr-bar" aria-hidden="true">
+          {counts.map(([st, n]) => <span key={st} className={`s-${CNTR_CLASS[st]}`} style={{ flexGrow: n }} />)}
+        </div>
+      )}
+    </>
   )
 }
 
